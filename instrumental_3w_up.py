@@ -590,19 +590,19 @@ latest_task_with_fio AS (
     LEFT JOIN grouped_res_med_rab grm ON lta.job_execution_id = grm.doctor_id
 ),
 llo_status AS (
-    -- Статусы льготного лекарственного обеспечения (940/941), активные записи (PATIENT_STATUS_ID=11, STATUS_LLO_ID=4)
-    SELECT `PATIENT_ID`, `START_DATE`, `END_DATE`, `BENEFIT_SHORT_NAME`
+    -- Статусы льготного лекарственного обеспечения (940/941), активные записи (patient_status_id=11, status_llo_id=4)
+    SELECT patient_id, start_date, end_date, benefit_short_name
     FROM data_views.v_llo_benefit_patient
-    WHERE BENEFIT_CODE in ('940', '941') and `PATIENT_STATUS_ID` = '11' and STATUS_LLO_ID in ('4')
+    WHERE benefit_code IN (940, 941) AND patient_status_id = 11 AND status_llo_id = 4
     GROUP BY 1,2,3,4
 ),
 llo_periods AS (
     -- Периоды действия статуса на пациента сворачиваем в массив (join по patient_id остаётся 1:1, без размножения строк);
-    -- диапазон START_DATE..END_DATE проверяется позже в SELECT относительно conduct_date
-    SELECT PATIENT_ID,
-           groupArray(tuple(START_DATE, coalesce(END_DATE, toDate('2099-12-31')), BENEFIT_SHORT_NAME)) AS periods
+    -- диапазон start_date..end_date проверяется позже в SELECT относительно conduct_date
+    SELECT patient_id,
+           groupArray(tuple(start_date, coalesce(end_date, toDate('2099-12-31')), benefit_short_name)) AS periods
     FROM llo_status
-    GROUP BY PATIENT_ID
+    GROUP BY patient_id
 )
 SELECT
     e.assignment_conduct_id,
@@ -671,7 +671,7 @@ SELECT
         )[1].3
     ) AS llo_benefit_status
 FROM data_views.v_instrumental_examinations AS e
-LEFT JOIN llo_periods            AS llop ON e.patient_id = llop.PATIENT_ID
+LEFT JOIN llo_periods            AS llop ON e.patient_id = llop.patient_id
 LEFT JOIN eris_described        AS ear  ON e.accession_number = ear.accession_number
 LEFT JOIN active_pin            AS ap   ON e.accession_number = ap.accession_number
 LEFT JOIN last_pin              AS lp   ON e.accession_number = lp.accession_number

@@ -165,18 +165,18 @@ WITH ie AS (
     GROUP BY accession_number
 ),
 llo_status AS (
-    SELECT `PATIENT_ID`, `START_DATE`, `END_DATE`, `BENEFIT_SHORT_NAME`
+    SELECT patient_id, start_date, end_date, benefit_short_name
     FROM data_views.v_llo_benefit_patient
-    WHERE BENEFIT_CODE IN ('940', '941')
-      AND `PATIENT_STATUS_ID` = '11'
-      AND STATUS_LLO_ID IN ('4')
+    WHERE benefit_code IN (940, 941)
+      AND patient_status_id = 11
+      AND status_llo_id = 4
     GROUP BY 1, 2, 3, 4
 ),
 llo_periods AS (
-    SELECT PATIENT_ID,
-           groupArray(tuple(START_DATE, coalesce(END_DATE, toDate('2099-12-31')), BENEFIT_SHORT_NAME)) AS periods
+    SELECT patient_id,
+           groupArray(tuple(start_date, coalesce(end_date, toDate('2099-12-31')), benefit_short_name)) AS periods
     FROM llo_status
-    GROUP BY PATIENT_ID
+    GROUP BY patient_id
 ),
 active_pin AS (
     SELECT accession_number
@@ -248,7 +248,7 @@ base AS (
           AND JSONExtractString(raw_data, 'studyIUID') != ''
         GROUP BY studyIUID
     ) ai_res ON t2.study_uid = ai_res.studyIUID
-    LEFT JOIN llo_periods AS llop ON ie.patient_id = llop.PATIENT_ID
+    LEFT JOIN llo_periods AS llop ON ie.patient_id = llop.patient_id
     LEFT JOIN active_pin AS ap ON t2.accession_number = ap.accession_number
     LEFT JOIN last_pin AS lp ON t2.accession_number = lp.accession_number
     WHERE t2.accession_number != ''
